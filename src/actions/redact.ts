@@ -22,6 +22,7 @@ export async function redactDocument(formData: FormData): Promise<RedactActionRe
   const userId = formData.get("userId") as string | null;
   const generateSummary = formData.get("generateSummary") === "true";
   const generateReport = formData.get("generateAnonymizationReport") === "true";
+  const customRedactionRules = formData.get("customRedactionRules") as string | null;
 
   if (!file) {
     return { success: false, error: "No file provided." };
@@ -44,6 +45,7 @@ export async function redactDocument(formData: FormData): Promise<RedactActionRe
       redactPiiAndDisplayContent({
         documentDataUri: dataURI,
         llmSelection: parsedLlm.data,
+        customRedactionRules: customRedactionRules ?? undefined,
       }),
     ];
 

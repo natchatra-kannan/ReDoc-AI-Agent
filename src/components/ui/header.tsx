@@ -15,16 +15,16 @@ import { Star, CheckCircle } from "lucide-react";
 export default function Header() {
   const premiumFeatures = [
     {
+      name: "AI-Powered Content Summary",
+      description: "Generate one-line summaries of documents, like describing a candidate for HR review.",
+    },
+    {
       name: "AI-Powered Anonymization Report",
       description: "Get detailed reports on what PII was found and why it was redacted.",
     },
     {
       name: "Custom Redaction Rules",
       description: "Define your own patterns for redacting proprietary or custom information.",
-    },
-    {
-      name: "AI-Powered Content Summary",
-      description: "Generate one-line summaries of documents, like describing a candidate for HR review.",
     },
   ];
 

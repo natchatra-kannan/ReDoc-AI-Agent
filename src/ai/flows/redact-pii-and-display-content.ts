@@ -18,6 +18,7 @@ const RedactPiiAndDisplayContentInputSchema = z.object({
       "The document to redact, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
     ),
   llmSelection: z.enum(['GPT-3.5', 'LLaMA', 'Gemma 2']).describe('The LLM to use for redaction.'),
+  customRedactionRules: z.string().optional().describe('A string of custom redaction rules, separated by newlines.'),
 });
 export type RedactPiiAndDisplayContentInput = z.infer<typeof RedactPiiAndDisplayContentInputSchema>;
 
@@ -42,6 +43,7 @@ const redactPiiAndDisplayContentFlow = ai.defineFlow(
     const fallbackResult = await redactWithFallback({
       documentContent: input.documentDataUri,
       llmSelection: input.llmSelection,
+      customRedactionRules: input.customRedactionRules,
     });
     
     // The visual blur will be handled by the frontend by replacing [REDACTED] with the appropriate class.

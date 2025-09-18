@@ -19,6 +19,7 @@ const RedactWithFallbackInputSchema = z.object({
       "The document to redact, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
     ),
   llmSelection: z.enum(['GPT-3.5', 'LLaMA', 'Gemma 2']).default('GPT-3.5').describe('The LLM to use for redaction.'),
+  customRedactionRules: z.string().optional().describe('A string of custom redaction rules, separated by newlines.'),
 });
 export type RedactWithFallbackInput = z.infer<typeof RedactWithFallbackInputSchema>;
 
@@ -40,6 +41,10 @@ const redactPrompt = ai.definePrompt({
 Your task is to identify and redact PII from the document provided.
 First, extract all the text from the document.
 Then, replace any identified PII (Names, addresses, phone numbers, signatures, IDs) with the string '[REDACTED]'.
+{{#if customRedactionRules}}
+You must also redact any strings that match the following custom rules (one per line):
+{{customRedactionRules}}
+{{/if}}
 Finally, return the full extracted text with the redactions applied.
 
 Document:

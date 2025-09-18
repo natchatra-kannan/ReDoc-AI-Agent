@@ -14,9 +14,10 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Progress } from "@/components/ui/progress";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { UploadCloud, FileText, Download, AlertCircle, Loader2, Sparkles, Quote, ClipboardList } from "lucide-react";
+import { UploadCloud, FileText, Download, AlertCircle, Loader2, Sparkles, Quote, ClipboardList, BookLock } from "lucide-react";
 import Image from "next/image";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
+import { Textarea } from "./ui/textarea";
 
 type Status = "idle" | "preview" | "redacting" | "success" | "error";
 type LLMOption = "GPT-3.5" | "LLaMA" | "Gemma 2";
@@ -31,6 +32,7 @@ export default function RedactionWorkflow() {
   const [llm, setLlm] = useState<LLMOption>("GPT-3.5");
   const [generateSummary, setGenerateSummary] = useState(false);
   const [generateAnonymizationReport, setGenerateAnonymizationReport] = useState(false);
+  const [customRedactionRules, setCustomRedactionRules] = useState("");
   const [progress, setProgress] = useState(0);
   const [redactedContent, setRedactedContent] = useState<string | null>(null);
   const [summary, setSummary] = useState<string | null>(null);
@@ -88,6 +90,9 @@ export default function RedactionWorkflow() {
     }
     if (generateAnonymizationReport) {
       formData.append("generateAnonymizationReport", "true");
+    }
+    if (customRedactionRules) {
+        formData.append("customRedactionRules", customRedactionRules);
     }
     
     // Simulate progress
@@ -147,6 +152,7 @@ export default function RedactionWorkflow() {
     setProgress(0);
     setGenerateSummary(false);
     setGenerateAnonymizationReport(false);
+    setCustomRedactionRules("");
   }
 
   return (
@@ -217,6 +223,21 @@ export default function RedactionWorkflow() {
                                </div>
                             </div>
                             <Switch id="report-switch" checked={generateAnonymizationReport} onCheckedChange={setGenerateAnonymizationReport} />
+                        </div>
+                        <div className="rounded-lg border p-3">
+                            <div className="flex items-center space-x-3 mb-2">
+                               <BookLock className="h-5 w-5 text-primary" />
+                               <div>
+                                    <Label htmlFor="custom-rules" className="font-semibold">Custom Redaction Rules</Label>
+                                    <p className="text-xs text-muted-foreground">Add your own keywords or patterns to redact (one per line).</p>
+                               </div>
+                            </div>
+                            <Textarea 
+                                id="custom-rules"
+                                placeholder="e.g. Project Bluefire"
+                                value={customRedactionRules}
+                                onChange={(e) => setCustomRedactionRules(e.target.value)}
+                            />
                         </div>
                     </div>
                   )}
