@@ -13,7 +13,7 @@ ReDoc is a high-security document processing tool that uses advanced AI to ident
 
 ### AI (GenAI)
 - **Framework**: [Genkit](https://github.com/firebase/genkit)
-- **Model**: Google Gemini 2.5 Flash via `@genkit-ai/googleai`
+- **Model**: Google Gemini 2.5 Flash
 - **Features**: 
   - Automated PII Redaction
   - AI-Powered Content Summarization (Premium)
@@ -23,12 +23,24 @@ ReDoc is a high-security document processing tool that uses advanced AI to ident
 ### Backend & Infrastructure
 - **Platform**: [Firebase](https://firebase.google.com/)
 - **Hosting**: Firebase App Hosting
-- **Authentication**: Custom Simulated Auth (ready for Firebase Auth integration)
+- **Authentication**: Simulated (Fake) Auth Provider for testing.
 
-### Development Utilities
-- **Validation**: [Zod](https://zod.dev/)
-- **Forms**: [React Hook Form](https://react-hook-form.com/)
-- **Animation**: Custom CSS Keyframes & Electric Border effects
+## 🧠 Algorithms & Core Logic
+
+### 1. Contextual PII Detection
+Instead of static Regular Expressions (Regex), ReDoc utilizes **LLM-based Zero-Shot Inference**. This allows the system to identify sensitive data by "understanding" the semantic context of a sentence, significantly reducing false positives compared to traditional pattern matching.
+
+### 2. Abstractive Summarization
+The premium "AI Summary" feature uses an **Abstractive Summarization Algorithm**. The model processes the entire document context and generates a novel, high-level summary from scratch, rather than simply extracting sentences from the original text.
+
+### 3. Fault-Tolerant Model Fallback
+The redaction engine implements a **Sequential Fallback Algorithm**. If the primary model (Gemini) encounters a safety filter or a rate limit, the system automatically retries the operation with secondary models to ensure maximum uptime for the user.
+
+### 4. Deterministic Character Shuffling
+The `ShuffleText` component uses a **Linear Scrambling Algorithm** synchronized with the browser's refresh rate via `requestAnimationFrame`. It calculates a random "scramble window" for each character in a string, creating a smooth visual transition from random symbols to the final text.
+
+### 5. Client-Side Hydration Deferral
+To prevent **Hydration Mismatch Errors**, we implement a **Client-Only Rendering Pattern**. Dynamic data like `Date.now()` and browser-modified attributes are deferred until after the React tree has successfully mounted in the user's browser.
 
 ## ✨ Features
 - **Public Redaction**: Anyone can upload a document and redact standard PII.
