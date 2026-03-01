@@ -13,7 +13,7 @@ ReDoc is a high-security document processing tool that uses advanced AI to ident
 
 ### AI (GenAI)
 - **Framework**: [Genkit](https://github.com/firebase/genkit)
-- **Model**: Google Gemini 2.5 Flash
+- **Model**: Google Gemini 1.5 Flash
 - **Features**: 
   - Automated PII Redaction
   - AI-Powered Content Summarization (Premium)
@@ -41,6 +41,14 @@ The `ShuffleText` component uses a **Linear Scrambling Algorithm** synchronized 
 
 ### 5. Client-Side Hydration Deferral
 To prevent **Hydration Mismatch Errors**, we implement a **Client-Only Rendering Pattern**. Dynamic data like `Date.now()` and browser-modified attributes are deferred until after the React tree has successfully mounted in the user's browser.
+
+## 🤖 Model & Training Basis
+
+ReDoc is powered by **Google Gemini 1.5 Flash**.
+
+- **Training**: The model is pre-trained by Google on a massive corpus of multimodal data (text, images, video, and code). It utilizes advanced transformer architectures and was refined using **Supervised Fine-Tuning (SFT)** and **Reinforcement Learning from Human Feedback (RLHF)** to ensure high instruction-following accuracy and safety.
+- **Application Logic**: Our system leverages **Prompt Engineering**. We provide specific instructions to the model at runtime, enabling it to act as a data privacy expert without the need for application-specific re-training.
+- **Performance**: The "Flash" variant is chosen for its low latency and high throughput, making it ideal for real-time document processing and interactive UI experiences.
 
 ## ✨ Features
 - **Public Redaction**: Anyone can upload a document and redact standard PII.
