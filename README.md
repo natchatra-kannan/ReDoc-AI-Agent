@@ -1,5 +1,42 @@
-# Firebase Studio
+# ReDoc - Privacy-First Document Redaction
 
-This is a NextJS starter in Firebase Studio.
+ReDoc is a high-security document processing tool that uses advanced AI to identify and redact Personally Identifiable Information (PII) from sensitive files.
 
-To get started, take a look at src/app/page.tsx.
+## 🚀 Tech Stack
+
+### Frontend
+- **Framework**: [Next.js 15 (App Router)](https://nextjs.org/)
+- **Library**: [React 18](https://reactjs.org/)
+- **Styling**: [Tailwind CSS](https://tailwindcss.com/)
+- **Components**: [ShadCN UI](https://ui.shadcn.com/) / [Radix UI](https://www.radix-ui.com/)
+- **Icons**: [Lucide React](https://lucide.dev/)
+
+### AI (GenAI)
+- **Framework**: [Genkit](https://github.com/firebase/genkit)
+- **Model**: Google Gemini 2.5 Flash via `@genkit-ai/googleai`
+- **Features**: 
+  - Automated PII Redaction
+  - AI-Powered Content Summarization (Premium)
+  - Detailed Anonymization Reports (Premium)
+  - Custom Redaction Rules (Premium)
+
+### Backend & Infrastructure
+- **Platform**: [Firebase](https://firebase.google.com/)
+- **Hosting**: Firebase App Hosting
+- **Authentication**: Custom Simulated Auth (ready for Firebase Auth integration)
+
+### Development Utilities
+- **Validation**: [Zod](https://zod.dev/)
+- **Forms**: [React Hook Form](https://react-hook-form.com/)
+- **Animation**: Custom CSS Keyframes & Electric Border effects
+
+## ✨ Features
+- **Public Redaction**: Anyone can upload a document and redact standard PII.
+- **Secure Dashboard**: Users can track their redaction history.
+- **Premium Tools**: Authenticated users unlock AI summaries, detailed reports, and custom rules.
+- **Privacy First**: All processing is handled via secure Genkit flows.
+
+## 🛠️ Getting Started
+1. Clone the repository.
+2. Run `npm install`.
+3. Start the development server with `npm run dev`.
