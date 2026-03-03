@@ -25,10 +25,11 @@ ReDoc is a high-security document processing tool that uses advanced AI to ident
 - **Hosting**: Firebase App Hosting
 - **Authentication**: Simulated (Fake) Auth Provider for testing.
 
-## 🧠 Technical Documentation
+## 🧠 Documentation
 
-For a deep dive into the architecture, models, and security protocols, please refer to the:
-**[Technical Architecture Document](./TECHNICAL_ARCHITECTURE.md)**
+For deep dives into the architecture, security, and vision of the project:
+- **[Technical Architecture Document](./TECHNICAL_ARCHITECTURE.md)** - For expert review and implementation details.
+- **[Technical Whitepaper](./WHITEPAPER.md)** - For high-level system overview and theoretical basis.
 
 ## ✨ Features
 - **Public Redaction**: Anyone can upload a document and redact standard PII.
