@@ -38,12 +38,27 @@ For deep dives into the architecture, security, and vision of the project:
 - **Privacy First**: All processing is handled via secure Genkit flows.
 
 ## 🛠️ GitHub Checkpoint & Pushing
-To save a checkpoint of your project to GitHub, run the following commands in your terminal:
 
-1. **Create a new repository** on GitHub (do not initialize with README).
-2. **Connect and push**:
+### 1. Open the Terminal
+To run the commands below, you need to open the terminal in your editor:
+*   **Location**: Look at the bottom of the screen for the **"Terminal"** tab.
+*   **Shortcut**: Press **`Ctrl + \``** (Backtick).
+*   **Menu**: Go to **Menu > View > Terminal**.
+
+### 2. Create a Repository
+1. Go to [GitHub](https://github.com/) and create a new repository (do not initialize with README).
+2. Copy the HTTPS URL of your new repo.
+
+### 3. Connect and Push
+Run these commands in the terminal you just opened. 
+
+**Note**: If the terminal says "remote origin already exists", run `git remote remove origin` before adding your new URL.
+
 ```bash
 git init
+# Run this ONLY if you get an "already exists" error:
+# git remote remove origin 
+
 git remote add origin <YOUR_GITHUB_REPO_URL>
 git add .
 git commit -m "Checkpoint: Full implementation with documentation"
