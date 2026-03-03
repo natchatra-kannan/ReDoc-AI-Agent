@@ -37,7 +37,22 @@ For deep dives into the architecture, security, and vision of the project:
 - **Premium Tools**: Authenticated users unlock AI summaries, detailed reports, and custom rules.
 - **Privacy First**: All processing is handled via secure Genkit flows.
 
-## 🛠️ Getting Started
+## 🛠️ GitHub Checkpoint & Pushing
+To save a checkpoint of your project to GitHub, run the following commands in your terminal:
+
+1. **Create a new repository** on GitHub (do not initialize with README).
+2. **Connect and push**:
+```bash
+git init
+git remote add origin <YOUR_GITHUB_REPO_URL>
+git add .
+git commit -m "Checkpoint: Full implementation with documentation"
+git branch -M main
+git push -u origin main
+```
+*Note: Use your GitHub Personal Access Token (PAT) as the password when prompted.*
+
+## ⚙️ Local Development
 1. Clone the repository.
 2. Run `npm install`.
 3. Start the development server with `npm run dev`.
