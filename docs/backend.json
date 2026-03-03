@@ -1,0 +1,41 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User profile information",
+      "type": "object",
+      "properties": {
+        "displayName": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "photoURL": { "type": "string" }
+      },
+      "required": ["email"]
+    },
+    "RedactionDocument": {
+      "title": "RedactionDocument",
+      "description": "Metadata for a redacted document",
+      "type": "object",
+      "properties": {
+        "fileName": { "type": "string" },
+        "originalFileUrl": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["processing", "completed", "failed"] },
+        "llmUsed": { "type": "string" },
+        "summary": { "type": "string" }
+      }
+    }
+  },
+  "auth": {
+    "providers": ["google.com", "password"]
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/backend/entities/UserProfile" },
+      "description": "User profile data"
+    },
+    "/users/{userId}/documents/{docId}": {
+      "schema": { "$ref": "#/backend/entities/RedactionDocument" },
+      "description": "Redaction history for the user"
+    }
+  }
+}
