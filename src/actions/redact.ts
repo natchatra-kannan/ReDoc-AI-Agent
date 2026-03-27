@@ -35,6 +35,10 @@ export async function redactDocument(formData: FormData): Promise<RedactActionRe
       customRedactionRules: customRedactionRules ?? undefined,
     });
     
+    if (!result || !result.redactedContent) {
+        throw new Error("AI returned empty content. This may happen with very low quality images or empty files.");
+    }
+
     return {
       success: true,
       redactedContent: result.redactedContent,
@@ -44,6 +48,11 @@ export async function redactDocument(formData: FormData): Promise<RedactActionRe
     };
   } catch (e: any) {
     console.error("Redaction Error:", e);
-    return { success: false, error: e.message || "An unexpected error occurred during redaction." };
+    return { 
+        success: false, 
+        error: e.message?.includes("quota") 
+            ? "API Quota exceeded. Please try again in a few minutes." 
+            : (e.message || "An unexpected error occurred during redaction.") 
+    };
   }
 }

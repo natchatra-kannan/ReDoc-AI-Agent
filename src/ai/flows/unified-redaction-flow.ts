@@ -44,7 +44,8 @@ Your task is to analyze the document and perform three actions:
 
 STRICT RULES:
 - Do NOT use unique indices like [REDACTED_1]. Use only [REDACTED].
-- Ensure the redactedContent is the FULL text extracted from the document.`,
+- Ensure the redactedContent is the FULL text extracted from the document.
+- If no PII is found, return the original text as redactedContent.`,
   prompt: `
 {{#if customRedactionRules}}
 CUSTOM RULES:
