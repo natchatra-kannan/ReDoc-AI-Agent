@@ -17,60 +17,59 @@ const ShuffleText: React.FC<ShuffleTextProps> = ({ text, className }) => {
   const queue = useRef<{ from: string; to: string; start: number; end: number }[]>([]);
 
   useEffect(() => {
-    const setText = (newText: string) => {
-      const oldText = currentText;
-      const length = Math.max(oldText.length, newText.length);
-      const promise = new Promise<void>((resolve) => {
-        const update = () => {
-          let output = "";
-          let complete = 0;
-          for (let i = 0; i < length; i++) {
-            const { from, to, start, end } = queue.current[i] || { from: '', to: '', start: 0, end: 0 };
-            if (frame.current >= end) {
-              complete++;
-              output += to;
-            } else if (frame.current >= start) {
-              if (!from || Math.random() < 0.28) {
-                output += chars[Math.floor(Math.random() * chars.length)];
-              } else {
-                output += from;
-              }
-            } else {
-              output += from;
-            }
-          }
-          setCurrentText(output);
-          if (complete === length) {
-            resolve();
-          } else {
-            frame.current++;
-            frameRequest.current = requestAnimationFrame(update);
-          }
-        };
+    const oldText = currentText;
+    const length = Math.max(oldText.length, text.length);
 
-        queue.current = [];
-        for (let i = 0; i < length; i++) {
-          const from = oldText[i] || "";
-          const to = newText[i] || "";
-          const start = Math.floor(Math.random() * 40);
-          const end = start + Math.floor(Math.random() * 40);
-          queue.current.push({ from, to, start, end });
+    queue.current = [];
+    for (let i = 0; i < length; i++) {
+      const from = oldText[i] || "";
+      const to = text[i] || "";
+      const start = Math.floor(Math.random() * 40);
+      const end = start + Math.floor(Math.random() * 40);
+      queue.current.push({ from, to, start, end });
+    }
+
+    const update = () => {
+      let output = "";
+      let complete = 0;
+      for (let i = 0; i < length; i++) {
+        const item = queue.current[i];
+        if (!item) continue;
+        const { from, to, start, end } = item;
+        
+        if (frame.current >= end) {
+          complete++;
+          output += to;
+        } else if (frame.current >= start) {
+          if (!from || Math.random() < 0.28) {
+            output += chars[Math.floor(Math.random() * chars.length)];
+          } else {
+            output += from;
+          }
+        } else {
+          output += from;
         }
-        if (frameRequest.current) cancelAnimationFrame(frameRequest.current);
-        frame.current = 0;
-        update();
-      });
-      return promise;
+      }
+
+      setCurrentText(output);
+
+      if (complete < length) {
+        frame.current++;
+        frameRequest.current = requestAnimationFrame(update);
+      }
     };
 
-    setText(text);
+    if (frameRequest.current) cancelAnimationFrame(frameRequest.current);
+    frame.current = 0;
+    update();
 
     return () => {
       if (frameRequest.current) {
         cancelAnimationFrame(frameRequest.current);
       }
     };
-  }, [text, currentText]);
+    // Only re-run when the external 'text' prop actually changes
+  }, [text]);
 
   return (
     <span ref={elRef} className={className}>

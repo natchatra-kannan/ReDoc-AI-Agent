@@ -1,3 +1,6 @@
+"use client";
+
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import AuthButton from "./auth-button";
 import ShuffleText from "../animations/ShuffleText";
@@ -13,6 +16,12 @@ import {
 import { Star, CheckCircle } from "lucide-react";
 
 export default function Header() {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   const premiumFeatures = [
     {
       name: "AI-Powered Content Summary",
@@ -27,6 +36,19 @@ export default function Header() {
       description: "Define your own patterns for redacting proprietary or custom information.",
     },
   ];
+
+  if (!mounted) {
+    return (
+      <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+        <div className="container flex h-14 max-w-screen-2xl items-center justify-between">
+          <div className="flex items-center space-x-2">
+            <div className="h-6 w-6 text-primary" />
+            <span className="text-lg font-bold text-primary">ReDoc</span>
+          </div>
+        </div>
+      </header>
+    );
+  }
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
