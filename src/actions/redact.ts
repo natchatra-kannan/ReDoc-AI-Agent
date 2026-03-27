@@ -1,8 +1,6 @@
 "use server";
 
-import { generateAnonymizationReport } from "@/ai/flows/anonymization-report";
-import { redactPiiAndDisplayContent } from "@/ai/flows/redact-pii-and-display-content";
-import { summarizeContent } from "@/ai/flows/summarize-content";
+import { processUnifiedRedaction } from "@/ai/flows/unified-redaction-flow";
 import { z } from "zod";
 
 const LlmEnum = z.enum(["GPT-3.5", "LLaMA", "Gemma 2"]);
@@ -29,45 +27,26 @@ export async function redactDocument(formData: FormData): Promise<RedactActionRe
     return { success: false, error: "No file provided." };
   }
 
-  const parsedLlm = LlmEnum.safeParse(llm);
-  if (!parsedLlm.success) {
-    return { success: false, error: "Invalid LLM selection." };
-  }
-
   try {
     const buffer = await file.arrayBuffer();
     const dataURI = `data:${file.type};base64,${Buffer.from(buffer).toString("base64")}`;
 
     const docRefId = userId ? `fake-doc-${Date.now()}` : undefined;
 
-    const promises = [
-      redactPiiAndDisplayContent({
-        documentDataUri: dataURI,
-        llmSelection: parsedLlm.data,
-        customRedactionRules: customRedactionRules ?? undefined,
-      }),
-    ];
-
-    if (generateSummary && userId) {
-      promises.push(summarizeContent({ documentDataUri: dataURI }));
-    } else {
-      promises.push(Promise.resolve(null));
-    }
-
-    if (generateReport && userId) {
-      promises.push(generateAnonymizationReport({ documentDataUri: dataURI }));
-    } else {
-      promises.push(Promise.resolve(null));
-    }
-
-    const [redactionResult, summaryResult, reportResult] = await Promise.all(promises);
+    // Use the unified flow to handle everything in ONE request
+    const result = await processUnifiedRedaction({
+      documentDataUri: dataURI,
+      generateSummary: generateSummary && !!userId,
+      generateReport: generateReport && !!userId,
+      customRedactionRules: customRedactionRules ?? undefined,
+    });
     
     return {
       success: true,
-      redactedContent: redactionResult!.redactedContent,
-      mappings: redactionResult!.mappings,
-      summary: summaryResult?.summary,
-      anonymizationReport: reportResult?.report,
+      redactedContent: result.redactedContent,
+      mappings: result.mappings,
+      summary: result.summary,
+      anonymizationReport: result.report,
       documentId: docRefId,
     };
   } catch (e: any) {
