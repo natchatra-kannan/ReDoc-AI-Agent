@@ -54,13 +54,13 @@ Your task is to identify sensitive information and replace it with unique placeh
 {{/if}}
 
 For EVERY piece of sensitive information found:
-- Assign it a unique placeholder in the format [[REDACTED_N]] where N is an incrementing index starting from 0.
-- Replace the sensitive text in the document with this placeholder.
+- Assign it a unique placeholder string in the format [[REDACTED_N]] where N is an incrementing index starting from 0.
+- Replace the sensitive text in the document with this placeholder EXACTLY (e.g., [[REDACTED_0]]).
 - Maintain a mapping of each placeholder to its original value.
 
 Return a JSON object containing:
 - "redactedContent": The full extracted text with [[REDACTED_N]] placeholders.
-- "mappings": An object where keys are the placeholders and values are the original sensitive strings.
+- "mappings": An object where keys are the EXACT placeholder strings used in "redactedContent" (INCLUDING the square brackets, e.g., "[[REDACTED_0]]") and values are the original sensitive strings.
 
 Document:
 {{media url=documentContent}}

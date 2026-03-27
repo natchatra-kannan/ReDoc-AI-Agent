@@ -233,7 +233,11 @@ export default function RedactionWorkflow() {
       const match = part.match(/\[\[REDACTED_(\d+)\]\]/);
       if (match) {
         const placeholderId = part; // e.g. [[REDACTED_0]]
-        const originalText = mappings[placeholderId] || "[MISSING DATA]";
+        const numericId = match[1]; // e.g. 0
+        const labelId = `REDACTED_${numericId}`; // e.g. REDACTED_0
+        
+        // Robust lookup: check for [[REDACTED_0]] or REDACTED_0 as keys
+        const originalText = mappings[placeholderId] || mappings[labelId] || "[MISSING DATA]";
         const isRevealed = revealedIds.has(placeholderId);
 
         return (
