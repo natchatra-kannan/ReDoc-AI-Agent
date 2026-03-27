@@ -3,8 +3,6 @@
 import { processUnifiedRedaction } from "@/ai/flows/unified-redaction-flow";
 import { z } from "zod";
 
-const LlmEnum = z.enum(["GPT-3.5", "LLaMA", "Gemma 2"]);
-
 type RedactActionResult = {
   success: boolean;
   redactedContent?: string;
@@ -33,7 +31,6 @@ export async function redactDocument(formData: FormData): Promise<RedactActionRe
 
     const docRefId = userId ? `fake-doc-${Date.now()}` : undefined;
 
-    // Use the unified flow to handle everything in ONE request
     const result = await processUnifiedRedaction({
       documentDataUri: dataURI,
       generateSummary: generateSummary && !!userId,

@@ -15,14 +15,6 @@ import { Switch } from "@/components/ui/switch";
 import { Progress } from "@/components/ui/progress";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { 
-  Dialog, 
-  DialogContent, 
-  DialogDescription, 
-  DialogHeader, 
-  DialogTitle, 
-  DialogFooter 
-} from "@/components/ui/dialog";
-import { 
   UploadCloud, 
   FileText, 
   Download, 
@@ -32,14 +24,11 @@ import {
   Quote, 
   ClipboardList, 
   BookLock, 
-  RefreshCcw, 
-  Lock, 
-  KeyRound
+  RefreshCcw
 } from "lucide-react";
 import Image from "next/image";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
 import { Textarea } from "./ui/textarea";
-import { Input } from "./ui/input";
 
 type Status = "idle" | "preview" | "redacting" | "success" | "error";
 type LLMOption = "GPT-3.5" | "LLaMA" | "Gemma 2";
@@ -54,18 +43,11 @@ export default function RedactionWorkflow() {
   const [generateSummary, setGenerateSummary] = useState(false);
   const [generateAnonymizationReport, setGenerateAnonymizationReport] = useState(false);
   const [customRedactionRules, setCustomRedactionRules] = useState("");
-  const [revealPassword, setRevealPassword] = useState("");
   const [progress, setProgress] = useState(0);
   const [redactedContent, setRedactedContent] = useState<string | null>(null);
-  const [mappings, setMappings] = useState<Record<string, string>>({});
-  const [revealedIds, setRevealedIds] = useState<Set<string>>(new Set());
   const [summary, setSummary] = useState<string | null>(null);
   const [anonymizationReport, setAnonymizationReport] = useState<AnonymizationReport | null>(null);
   const [error, setError] = useState<string | null>(null);
-
-  const [isRevealModalOpen, setIsRevealModalOpen] = useState(false);
-  const [pendingRevealId, setPendingRevealId] = useState<string | null>(null);
-  const [passwordInput, setPasswordInput] = useState("");
 
   const onDrop = useCallback((acceptedFiles: File[]) => {
     if (acceptedFiles.length > 0) {
@@ -75,8 +57,6 @@ export default function RedactionWorkflow() {
       setRedactedContent(null);
       setSummary(null);
       setAnonymizationReport(null);
-      setMappings({});
-      setRevealedIds(new Set());
     }
   }, []);
 
@@ -130,7 +110,6 @@ export default function RedactionWorkflow() {
 
       if (result.success) {
         setRedactedContent(result.redactedContent!);
-        setMappings(result.mappings || {});
         setSummary(result.summary || null);
         setAnonymizationReport(result.anonymizationReport || null);
         setStatus("success");
@@ -165,71 +144,21 @@ export default function RedactionWorkflow() {
     setFile(null);
     setStatus('idle');
     setRedactedContent(null);
-    setMappings({});
-    setRevealedIds(new Set());
     setError(null);
     setProgress(0);
   }
 
-  const handleRevealClick = (id: string) => {
-    if (!revealPassword) {
-      toast({
-        variant: "destructive",
-        title: "Password Required",
-        description: "Please set a reveal password in the settings before redacting.",
-      });
-      return;
-    }
-    setPendingRevealId(id);
-    setPasswordInput("");
-    setIsRevealModalOpen(true);
-  };
-
-  const verifyPasswordAndReveal = () => {
-    if (passwordInput === revealPassword) {
-      if (pendingRevealId) {
-        setRevealedIds(prev => {
-          const next = new Set(prev);
-          next.add(pendingRevealId);
-          return next;
-        });
-      }
-      setIsRevealModalOpen(false);
-      setPasswordInput("");
-      setPendingRevealId(null);
-    } else {
-      toast({
-        variant: "destructive",
-        title: "Access Denied",
-        description: "Incorrect password.",
-      });
-    }
-  };
-
   const renderRedactedContent = () => {
     if (!redactedContent) return null;
 
-    const parts = redactedContent.split(/(\[\[REDACTED_\d+\]\])/);
+    // Split by the standard [REDACTED] or AI-specific placeholders
+    const parts = redactedContent.split(/(\[\[REDACTED_\d+\]\]|\[REDACTED\])/);
 
     return parts.map((part, index) => {
-      const match = part.match(/\[\[REDACTED_(\d+)\]\]/);
-      if (match) {
-        const fullPlaceholder = part;
-        const isRevealed = revealedIds.has(fullPlaceholder);
-        const originalText = mappings[fullPlaceholder] || "[MISSING DATA]";
-
+      if (part.startsWith("[") && part.endsWith("]")) {
         return (
-          <span
-            key={index}
-            onClick={() => !isRevealed && handleRevealClick(fullPlaceholder)}
-            className={cn(
-              "cursor-pointer transition-all duration-300 mx-1",
-              isRevealed 
-                ? "bg-green-100 dark:bg-green-900/30 px-1.5 py-0.5 rounded border border-green-200 text-foreground" 
-                : "redacted-pii hover:opacity-80 px-2 min-w-[40px] inline-block align-middle"
-            )}
-          >
-            {isRevealed ? originalText : "[REDACTED]"}
+          <span key={index} className="redacted-pii">
+            [REDACTED]
           </span>
         );
       }
@@ -290,20 +219,6 @@ export default function RedactionWorkflow() {
                         <Label htmlFor="llm-gemma">Gemma 2 (Secure & Precise)</Label>
                       </div>
                     </RadioGroup>
-                  </div>
-
-                  <div className="space-y-3">
-                    <div className="flex items-center space-x-2">
-                      <Lock className="h-4 w-4 text-primary" />
-                      <Label htmlFor="reveal-password" className="text-sm font-bold">Reveal Password</Label>
-                    </div>
-                    <Input 
-                      id="reveal-password"
-                      type="password"
-                      placeholder="Set password for unmasking..."
-                      value={revealPassword}
-                      onChange={(e) => setRevealPassword(e.target.value)}
-                    />
                   </div>
                   
                   {user ? (
@@ -432,34 +347,6 @@ export default function RedactionWorkflow() {
             </div>
         )}
       </CardContent>
-
-      <Dialog open={isRevealModalOpen} onOpenChange={setIsRevealModalOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <KeyRound className="h-5 w-5 text-primary" />
-              Reveal Content
-            </DialogTitle>
-            <DialogDescription>
-              Enter the password you set before processing.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="py-4">
-            <Input
-              type="password"
-              placeholder="Password..."
-              value={passwordInput}
-              onChange={(e) => setPasswordInput(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && verifyPasswordAndReveal()}
-              autoFocus
-            />
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsRevealModalOpen(false)}>Cancel</Button>
-            <Button onClick={verifyPasswordAndReveal}>Reveal</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </Card>
   );
 }
