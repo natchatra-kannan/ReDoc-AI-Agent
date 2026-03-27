@@ -63,7 +63,6 @@ export default function RedactionWorkflow() {
   const [anonymizationReport, setAnonymizationReport] = useState<AnonymizationReport | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  // Modal state for revealing
   const [isRevealModalOpen, setIsRevealModalOpen] = useState(false);
   const [pendingRevealId, setPendingRevealId] = useState<string | null>(null);
   const [passwordInput, setPasswordInput] = useState("");
@@ -226,18 +225,21 @@ export default function RedactionWorkflow() {
   const renderRedactedContent = () => {
     if (!redactedContent) return null;
 
-    // Pattern to match [[REDACTED_N]]
     const parts = redactedContent.split(/(\[\[REDACTED_\d+\]\])/);
 
     return parts.map((part, index) => {
       const match = part.match(/\[\[REDACTED_(\d+)\]\]/);
       if (match) {
         const placeholderId = part; // e.g. [[REDACTED_0]]
-        const numericId = match[1]; // e.g. 0
-        const labelId = `REDACTED_${numericId}`; // e.g. REDACTED_0
+        const numericIndex = match[1]; // e.g. 0
         
-        // Robust lookup: check for [[REDACTED_0]] or REDACTED_0 as keys
-        const originalText = mappings[placeholderId] || mappings[labelId] || "[MISSING DATA]";
+        // Multi-level lookup for maximum reliability
+        const originalText = 
+          mappings[numericIndex] || 
+          mappings[placeholderId] || 
+          mappings[`REDACTED_${numericIndex}`] || 
+          "[MISSING DATA]";
+
         const isRevealed = revealedIds.has(placeholderId);
 
         return (
@@ -457,7 +459,6 @@ export default function RedactionWorkflow() {
         )}
       </CardContent>
 
-      {/* Reveal Password Dialog */}
       <Dialog open={isRevealModalOpen} onOpenChange={setIsRevealModalOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>

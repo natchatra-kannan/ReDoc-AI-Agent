@@ -25,7 +25,7 @@ export type RedactWithFallbackInput = z.infer<typeof RedactWithFallbackInputSche
 
 const RedactWithFallbackOutputSchema = z.object({
   redactedContent: z.string().describe('The document content with placeholders like [[REDACTED_0]], [[REDACTED_1]], etc.'),
-  mappings: z.record(z.string()).describe('A map of placeholders to their original sensitive values.'),
+  mappings: z.record(z.string()).describe('A map of numeric indices to their original sensitive values.'),
   llmUsed: z.string().describe('The LLM that was successfully used for redaction.'),
 });
 export type RedactWithFallbackOutput = z.infer<typeof RedactWithFallbackOutputSchema>;
@@ -54,13 +54,16 @@ Your task is to identify sensitive information and replace it with unique placeh
 {{/if}}
 
 For EVERY piece of sensitive information found:
-- Assign it a unique placeholder string in the format [[REDACTED_N]] where N is an incrementing index starting from 0.
-- Replace the sensitive text in the document with this placeholder EXACTLY (e.g., [[REDACTED_0]]).
-- Maintain a mapping of each placeholder to its original value.
+- Assign it a unique numeric index starting from 0.
+- Replace the sensitive text in the document with the placeholder [[REDACTED_N]] where N is the index (e.g., [[REDACTED_0]]).
+- Maintain a mapping of the INDEX (as a string) to its original value.
 
 Return a JSON object containing:
 - "redactedContent": The full extracted text with [[REDACTED_N]] placeholders.
-- "mappings": An object where keys are the EXACT placeholder strings used in "redactedContent" (INCLUDING the square brackets, e.g., "[[REDACTED_0]]") and values are the original sensitive strings.
+- "mappings": An object where keys are the NUMERIC INDEX STRINGS (e.g., "0", "1", "2") and values are the original sensitive strings.
+
+Example Mappings Output:
+{ "0": "John Doe", "1": "555-0199" }
 
 Document:
 {{media url=documentContent}}
