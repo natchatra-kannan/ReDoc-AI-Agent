@@ -129,18 +129,8 @@ export default function RedactionWorkflow() {
       setProgress(100);
 
       if (result.success) {
-        // Normalize mappings: Ensure keys are accessible via index, label, and full placeholder
-        const rawMappings = result.mappings || {};
-        const normalized: Record<string, string> = {};
-        Object.entries(rawMappings).forEach(([key, value]) => {
-          const cleanKey = key.replace(/[\[\]]/g, '').replace('REDACTED_', '');
-          normalized[cleanKey] = value;
-          normalized[`REDACTED_${cleanKey}`] = value;
-          normalized[`[[REDACTED_${cleanKey}]]`] = value;
-        });
-
         setRedactedContent(result.redactedContent!);
-        setMappings(normalized);
+        setMappings(result.mappings || {});
         setSummary(result.summary || null);
         setAnonymizationReport(result.anonymizationReport || null);
         setStatus("success");
@@ -219,23 +209,14 @@ export default function RedactionWorkflow() {
   const renderRedactedContent = () => {
     if (!redactedContent) return null;
 
-    // Split text by the standard placeholder format
     const parts = redactedContent.split(/(\[\[REDACTED_\d+\]\])/);
 
     return parts.map((part, index) => {
       const match = part.match(/\[\[REDACTED_(\d+)\]\]/);
       if (match) {
         const fullPlaceholder = part;
-        const numericIndex = match[1];
-        
-        // Lookup using normalized keys
-        const originalText = 
-          mappings[numericIndex] || 
-          mappings[fullPlaceholder] || 
-          mappings[`REDACTED_${numericIndex}`] || 
-          "[MISSING DATA]";
-
         const isRevealed = revealedIds.has(fullPlaceholder);
+        const originalText = mappings[fullPlaceholder] || "[MISSING DATA]";
 
         return (
           <span
