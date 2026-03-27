@@ -1,3 +1,4 @@
+
 # ReDoc Master Generation Prompt
 
 Use the following prompt in a new Firebase Studio project to recreate this application from scratch with all its features and styling.
@@ -10,7 +11,7 @@ Create a high-security, privacy-first document redaction web application called 
 
 ### 🛠 Tech Stack
 - **Frontend**: Next.js 15 (App Router), React 18, Tailwind CSS, ShadCN UI components.
-- **AI/GenAI**: Genkit framework with Google Gemini 1.5 Pro.
+- **AI/GenAI**: Genkit framework with Google Gemini 1.5 Flash-002.
 - **Backend**: Firebase Authentication (Google & Email) and Cloud Firestore for history.
 - **Icons**: Lucide React.
 - **Animations**: ShuffleText (for titles), Prism backgrounds, and Electric borders for interactive elements.
@@ -25,7 +26,7 @@ Create a high-security, privacy-first document redaction web application called 
 ### 🚀 Core Features
 1. **Document Upload**: Support PDF, Image (OCR), and Text files via a specialized drag-and-drop zone with an "Electric Border" animation.
 2. **Unified AI Redaction Pipeline**:
-    - Implement a single **Genkit Unified Flow** using **Gemini 1.5 Pro**.
+    - Implement a single **Genkit Unified Flow** using **Gemini 1.5 Flash-002**.
     - The AI must extract all text and identify PII (Names, Addresses, Phone Numbers, Emails, Signatures, IDs).
     - It must replace identified PII with the literal string `[REDACTED]`.
     - It should optionally generate a one-line content summary and a categorical PII count report (e.g., "Names: 3, IDs: 1").
