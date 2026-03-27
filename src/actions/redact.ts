@@ -10,6 +10,7 @@ const LlmEnum = z.enum(["GPT-3.5", "LLaMA", "Gemma 2"]);
 type RedactActionResult = {
   success: boolean;
   redactedContent?: string;
+  mappings?: Record<string, string>;
   summary?: string;
   anonymizationReport?: { category: string; count: number }[];
   error?: string;
@@ -64,6 +65,7 @@ export async function redactDocument(formData: FormData): Promise<RedactActionRe
     return {
       success: true,
       redactedContent: redactionResult!.redactedContent,
+      mappings: redactionResult!.mappings,
       summary: summaryResult?.summary,
       anonymizationReport: reportResult?.report,
       documentId: docRefId,

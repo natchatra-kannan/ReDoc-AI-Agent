@@ -14,10 +14,11 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Progress } from "@/components/ui/progress";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { UploadCloud, FileText, Download, AlertCircle, Loader2, Sparkles, Quote, ClipboardList, BookLock, RefreshCcw } from "lucide-react";
+import { UploadCloud, FileText, Download, AlertCircle, Loader2, Sparkles, Quote, ClipboardList, BookLock, RefreshCcw, Lock } from "lucide-react";
 import Image from "next/image";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
 import { Textarea } from "./ui/textarea";
+import { Input } from "./ui/input";
 
 type Status = "idle" | "preview" | "redacting" | "success" | "error";
 type LLMOption = "GPT-3.5" | "LLaMA" | "Gemma 2";
@@ -32,8 +33,11 @@ export default function RedactionWorkflow() {
   const [generateSummary, setGenerateSummary] = useState(false);
   const [generateAnonymizationReport, setGenerateAnonymizationReport] = useState(false);
   const [customRedactionRules, setCustomRedactionRules] = useState("");
+  const [revealPassword, setRevealPassword] = useState("");
   const [progress, setProgress] = useState(0);
   const [redactedContent, setRedactedContent] = useState<string | null>(null);
+  const [mappings, setMappings] = useState<Record<string, string>>({});
+  const [revealedIds, setRevealedIds] = useState<Set<string>>(new Set());
   const [summary, setSummary] = useState<string | null>(null);
   const [anonymizationReport, setAnonymizationReport] = useState<AnonymizationReport | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -46,6 +50,8 @@ export default function RedactionWorkflow() {
       setRedactedContent(null);
       setSummary(null);
       setAnonymizationReport(null);
+      setMappings({});
+      setRevealedIds(new Set());
     }
   }, []);
 
@@ -99,6 +105,7 @@ export default function RedactionWorkflow() {
 
       if (result.success) {
         setRedactedContent(result.redactedContent!);
+        setMappings(result.mappings || {});
         setSummary(result.summary || null);
         setAnonymizationReport(result.anonymizationReport || null);
         setStatus("success");
@@ -123,11 +130,11 @@ export default function RedactionWorkflow() {
 
   const handleDownload = () => {
     if (!redactedContent) return;
-    const blob = new Blob([redactedContent], { type: "text/html" });
+    const blob = new Blob([redactedContent], { type: "text/plain" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `redacted-${file?.name}.html`;
+    a.download = `redacted-${file?.name}.txt`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -140,12 +147,78 @@ export default function RedactionWorkflow() {
     setRedactedContent(null);
     setSummary(null);
     setAnonymizationReport(null);
+    setMappings({});
+    setRevealedIds(new Set());
     setError(null);
     setProgress(0);
     setGenerateSummary(false);
     setGenerateAnonymizationReport(false);
     setCustomRedactionRules("");
+    setRevealPassword("");
   }
+
+  const handleReveal = (id: string) => {
+    if (!revealPassword) {
+      toast({
+        variant: "destructive",
+        title: "Password Required",
+        description: "Please enter a reveal password in the settings before redacting to enable this feature.",
+      });
+      return;
+    }
+
+    const input = prompt("Enter password to reveal hidden information:");
+    if (input === revealPassword) {
+      setRevealedIds(prev => {
+        const next = new Set(prev);
+        next.add(id);
+        return next;
+      });
+      toast({
+        title: "Information Revealed",
+        description: "The original text is now visible.",
+      });
+    } else if (input !== null) {
+      toast({
+        variant: "destructive",
+        title: "Access Denied",
+        description: "Incorrect password.",
+      });
+    }
+  };
+
+  const renderRedactedContent = () => {
+    if (!redactedContent) return null;
+
+    // Pattern to match [[REDACTED_N]]
+    const parts = redactedContent.split(/(\[\[REDACTED_\d+\]\])/);
+
+    return parts.map((part, index) => {
+      const match = part.match(/\[\[REDACTED_(\d+)\]\]/);
+      if (match) {
+        const placeholderId = part; // e.g. [[REDACTED_0]]
+        const originalText = mappings[placeholderId];
+        const isRevealed = revealedIds.has(placeholderId);
+
+        return (
+          <span
+            key={index}
+            onClick={() => !isRevealed && handleReveal(placeholderId)}
+            className={cn(
+              "cursor-pointer transition-all duration-300",
+              isRevealed 
+                ? "bg-green-100 dark:bg-green-900/30 px-1 rounded border border-green-200" 
+                : "redacted-pii hover:opacity-80"
+            )}
+            title={isRevealed ? "Original Text" : "Click to reveal (Password required)"}
+          >
+            {isRevealed ? originalText : "[REDACTED]"}
+          </span>
+        );
+      }
+      return <span key={index}>{part}</span>;
+    });
+  };
 
   return (
     <Card className="w-full">
@@ -200,6 +273,21 @@ export default function RedactionWorkflow() {
                         <Label htmlFor="llm-gemma">Gemma 2 (Secure & Precise)</Label>
                       </div>
                     </RadioGroup>
+                  </div>
+
+                  <div className="space-y-3">
+                    <div className="flex items-center space-x-2">
+                      <Lock className="h-4 w-4 text-primary" />
+                      <Label htmlFor="reveal-password" className="text-sm font-bold">Reveal Password</Label>
+                    </div>
+                    <Input 
+                      id="reveal-password"
+                      type="password"
+                      placeholder="Enter password to enable later reveal..."
+                      value={revealPassword}
+                      onChange={(e) => setRevealPassword(e.target.value)}
+                    />
+                    <p className="text-xs text-muted-foreground italic">Required if you want to selectively unmask words after processing.</p>
                   </div>
                   
                   {user ? (
@@ -293,7 +381,7 @@ export default function RedactionWorkflow() {
                         </div>
                     )}
                     <div className="p-4 border rounded-lg bg-card min-h-[300px] overflow-auto max-h-[70vh] whitespace-pre-wrap font-mono text-sm leading-relaxed">
-                        <div dangerouslySetInnerHTML={{ __html: redactedContent.replace(/\[REDACTED\]/g, '<span class="redacted-pii">[REDACTED]</span>') }} />
+                        {renderRedactedContent()}
                     </div>
                     <div className="flex gap-2 pt-2">
                       <Button onClick={handleDownload} className="w-full"><Download className="mr-2 h-4 w-4" /> Download Result</Button>

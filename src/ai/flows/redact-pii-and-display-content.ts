@@ -23,7 +23,8 @@ const RedactPiiAndDisplayContentInputSchema = z.object({
 export type RedactPiiAndDisplayContentInput = z.infer<typeof RedactPiiAndDisplayContentInputSchema>;
 
 const RedactPiiAndDisplayContentOutputSchema = z.object({
-  redactedContent: z.string().describe('The full content of the document with PII redacted.'),
+  redactedContent: z.string().describe('The full content of the document with unique placeholders.'),
+  mappings: z.record(z.string()).describe('A map of placeholders to original values.'),
 });
 export type RedactPiiAndDisplayContentOutput = z.infer<typeof RedactPiiAndDisplayContentOutputSchema>;
 
@@ -46,9 +47,9 @@ const redactPiiAndDisplayContentFlow = ai.defineFlow(
       customRedactionRules: input.customRedactionRules,
     });
     
-    // The visual blur will be handled by the frontend by replacing [REDACTED] with the appropriate class.
     return {
       redactedContent: fallbackResult.redactedContent,
+      mappings: fallbackResult.mappings,
     };
   }
 );

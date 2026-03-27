@@ -24,7 +24,8 @@ const RedactWithFallbackInputSchema = z.object({
 export type RedactWithFallbackInput = z.infer<typeof RedactWithFallbackInputSchema>;
 
 const RedactWithFallbackOutputSchema = z.object({
-  redactedContent: z.string().describe('The redacted content of the document.'),
+  redactedContent: z.string().describe('The document content with placeholders like [[REDACTED_0]], [[REDACTED_1]], etc.'),
+  mappings: z.record(z.string()).describe('A map of placeholders to their original sensitive values.'),
   llmUsed: z.string().describe('The LLM that was successfully used for redaction.'),
 });
 export type RedactWithFallbackOutput = z.infer<typeof RedactWithFallbackOutputSchema>;
@@ -36,18 +37,30 @@ export async function redactWithFallback(input: RedactWithFallbackInput): Promis
 const redactPrompt = ai.definePrompt({
   name: 'redactPrompt',
   input: {schema: RedactWithFallbackInputSchema},
-  output: {schema: z.object({ redactedContent: z.string() }) },
+  output: {
+    schema: z.object({ 
+      redactedContent: z.string(),
+      mappings: z.record(z.string())
+    }) 
+  },
   prompt: `You are an AI assistant specializing in redacting Personally Identifiable Information (PII) from documents.
-Your task is to identify and redact PII from the document provided.
-First, extract all the text from the document.
-Then, replace any identified PII (Names, addresses, phone numbers, signatures, IDs) with the string '[REDACTED]'.
+Your task is to identify sensitive information and replace it with unique placeholders.
 
+1. Extract all text from the document.
+2. Identify PII (Names, addresses, phone numbers, signatures, IDs).
 {{#if customRedactionRules}}
-CRITICAL: You must also redact any strings that match the following custom rules provided by the user (one per line):
+3. Also identify any strings matching these custom rules:
 {{{customRedactionRules}}}
 {{/if}}
 
-Finally, return the full extracted text with the redactions applied.
+For EVERY piece of sensitive information found:
+- Assign it a unique placeholder in the format [[REDACTED_N]] where N is an incrementing index starting from 0.
+- Replace the sensitive text in the document with this placeholder.
+- Maintain a mapping of each placeholder to its original value.
+
+Return a JSON object containing:
+- "redactedContent": The full extracted text with [[REDACTED_N]] placeholders.
+- "mappings": An object where keys are the placeholders and values are the original sensitive strings.
 
 Document:
 {{media url=documentContent}}
@@ -79,6 +92,7 @@ const redactWithFallbackFlow = ai.defineFlow(
         }
         return {
           redactedContent: output.redactedContent,
+          mappings: output.mappings,
           llmUsed: llm,
         };
       } catch (error: any) {
