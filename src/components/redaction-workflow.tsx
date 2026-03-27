@@ -129,8 +129,18 @@ export default function RedactionWorkflow() {
       setProgress(100);
 
       if (result.success) {
+        // Normalize mappings: Ensure keys are accessible via index, label, and full placeholder
+        const rawMappings = result.mappings || {};
+        const normalized: Record<string, string> = {};
+        Object.entries(rawMappings).forEach(([key, value]) => {
+          const cleanKey = key.replace(/[\[\]]/g, '').replace('REDACTED_', '');
+          normalized[cleanKey] = value;
+          normalized[`REDACTED_${cleanKey}`] = value;
+          normalized[`[[REDACTED_${cleanKey}]]`] = value;
+        });
+
         setRedactedContent(result.redactedContent!);
-        setMappings(result.mappings || {});
+        setMappings(normalized);
         setSummary(result.summary || null);
         setAnonymizationReport(result.anonymizationReport || null);
         setStatus("success");
@@ -145,11 +155,6 @@ export default function RedactionWorkflow() {
       clearInterval(interval);
       setError(e.message || "An unknown error occurred.");
       setStatus("error");
-      toast({
-        variant: "destructive",
-        title: "Processing Failed",
-        description: e.message || "Please try again.",
-      });
     }
   };
 
@@ -170,17 +175,10 @@ export default function RedactionWorkflow() {
     setFile(null);
     setStatus('idle');
     setRedactedContent(null);
-    setSummary(null);
-    setAnonymizationReport(null);
     setMappings({});
     setRevealedIds(new Set());
     setError(null);
     setProgress(0);
-    setGenerateSummary(false);
-    setGenerateAnonymizationReport(false);
-    setCustomRedactionRules("");
-    setRevealPassword("");
-    setPasswordInput("");
   }
 
   const handleRevealClick = (id: string) => {
@@ -188,7 +186,7 @@ export default function RedactionWorkflow() {
       toast({
         variant: "destructive",
         title: "Password Required",
-        description: "Please enter a reveal password in the settings before redacting to enable this feature.",
+        description: "Please set a reveal password in the settings before redacting.",
       });
       return;
     }
@@ -204,10 +202,6 @@ export default function RedactionWorkflow() {
           const next = new Set(prev);
           next.add(pendingRevealId);
           return next;
-        });
-        toast({
-          title: "Information Revealed",
-          description: "The original text is now visible.",
         });
       }
       setIsRevealModalOpen(false);
@@ -225,34 +219,34 @@ export default function RedactionWorkflow() {
   const renderRedactedContent = () => {
     if (!redactedContent) return null;
 
+    // Split text by the standard placeholder format
     const parts = redactedContent.split(/(\[\[REDACTED_\d+\]\])/);
 
     return parts.map((part, index) => {
       const match = part.match(/\[\[REDACTED_(\d+)\]\]/);
       if (match) {
-        const placeholderId = part; // e.g. [[REDACTED_0]]
-        const numericIndex = match[1]; // e.g. 0
+        const fullPlaceholder = part;
+        const numericIndex = match[1];
         
-        // Multi-level lookup for maximum reliability
+        // Lookup using normalized keys
         const originalText = 
           mappings[numericIndex] || 
-          mappings[placeholderId] || 
+          mappings[fullPlaceholder] || 
           mappings[`REDACTED_${numericIndex}`] || 
           "[MISSING DATA]";
 
-        const isRevealed = revealedIds.has(placeholderId);
+        const isRevealed = revealedIds.has(fullPlaceholder);
 
         return (
           <span
             key={index}
-            onClick={() => !isRevealed && handleRevealClick(placeholderId)}
+            onClick={() => !isRevealed && handleRevealClick(fullPlaceholder)}
             className={cn(
               "cursor-pointer transition-all duration-300 mx-1",
               isRevealed 
                 ? "bg-green-100 dark:bg-green-900/30 px-1.5 py-0.5 rounded border border-green-200 text-foreground" 
                 : "redacted-pii hover:opacity-80 px-2 min-w-[40px] inline-block align-middle"
             )}
-            title={isRevealed ? "Original Text" : "Click to reveal (Password required)"}
           >
             {isRevealed ? originalText : "[REDACTED]"}
           </span>
@@ -325,11 +319,10 @@ export default function RedactionWorkflow() {
                     <Input 
                       id="reveal-password"
                       type="password"
-                      placeholder="Set password for later unmasking..."
+                      placeholder="Set password for unmasking..."
                       value={revealPassword}
                       onChange={(e) => setRevealPassword(e.target.value)}
                     />
-                    <p className="text-xs text-muted-foreground italic">Required if you want to selectively unmask words after processing.</p>
                   </div>
                   
                   {user ? (
@@ -359,7 +352,7 @@ export default function RedactionWorkflow() {
                                <BookLock className="h-5 w-5 text-primary" />
                                <div>
                                     <Label htmlFor="custom-rules" className="font-semibold">Custom Redaction Rules</Label>
-                                    <p className="text-xs text-muted-foreground italic">List keywords to redact (one per line).</p>
+                                    <p className="text-xs text-muted-foreground italic">Keywords to redact (one per line).</p>
                                </div>
                             </div>
                             <Textarea 
@@ -392,7 +385,7 @@ export default function RedactionWorkflow() {
                         <div className="flex items-start">
                           <Quote className="h-5 w-5 mr-3 text-primary flex-shrink-0" />
                           <div>
-                            <h4 className="font-bold text-sm uppercase tracking-wider text-primary">Document Summary</h4>
+                            <h4 className="font-bold text-sm uppercase tracking-wider text-primary">Summary</h4>
                             <p className="text-sm italic">{summary}</p>
                           </div>
                         </div>
@@ -402,13 +395,13 @@ export default function RedactionWorkflow() {
                         <div className="space-y-2 border rounded-lg p-3">
                             <h4 className="font-bold text-sm uppercase tracking-wider text-primary flex items-center">
                                 <ClipboardList className="h-4 w-4 mr-2" />
-                                PII Detection Report
+                                Detection Report
                             </h4>
                             <Table>
                                 <TableHeader>
                                     <TableRow>
                                         <TableHead className="h-8 py-0">Category</TableHead>
-                                        <TableHead className="h-8 py-0 text-right">Instances</TableHead>
+                                        <TableHead className="h-8 py-0 text-right">Count</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
@@ -426,8 +419,8 @@ export default function RedactionWorkflow() {
                         {renderRedactedContent()}
                     </div>
                     <div className="flex gap-2 pt-2">
-                      <Button onClick={handleDownload} className="w-full"><Download className="mr-2 h-4 w-4" /> Download Result</Button>
-                      <Button onClick={resetWorkflow} variant="outline" className="w-full">Process Another</Button>
+                      <Button onClick={handleDownload} className="w-full"><Download className="mr-2 h-4 w-4" /> Download</Button>
+                      <Button onClick={resetWorkflow} variant="outline" className="w-full">Reset</Button>
                     </div>
                 </div>
               )}
@@ -439,8 +432,8 @@ export default function RedactionWorkflow() {
           <div className="flex flex-col items-center justify-center p-12 text-center space-y-6">
             <Loader2 className="h-16 w-16 text-primary animate-spin" />
             <div>
-                <p className="font-bold text-xl">Protecting your data...</p>
-                <p className="text-muted-foreground text-sm">Our AI is scanning for sensitive information.</p>
+                <p className="font-bold text-xl">Processing...</p>
+                <p className="text-muted-foreground text-sm">Identifying sensitive information.</p>
             </div>
             <Progress value={progress} className="w-full max-w-sm" />
           </div>
@@ -449,12 +442,12 @@ export default function RedactionWorkflow() {
         {status === "error" && (
             <div className="flex flex-col items-center justify-center p-12 text-center">
                 <AlertCircle className="h-12 w-12 text-destructive" />
-                <p className="mt-4 font-semibold text-lg">Processing Error</p>
+                <p className="mt-4 font-semibold text-lg">Error</p>
                 <Alert variant="destructive" className="mt-4 max-w-md text-left">
-                    <AlertTitle>Something went wrong</AlertTitle>
+                    <AlertTitle>Failed</AlertTitle>
                     <AlertDescription>{error}</AlertDescription>
                 </Alert>
-                <Button onClick={resetWorkflow} className="mt-6" variant="outline">Back to Upload</Button>
+                <Button onClick={resetWorkflow} className="mt-6" variant="outline">Retry</Button>
             </div>
         )}
       </CardContent>
@@ -464,10 +457,10 @@ export default function RedactionWorkflow() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <KeyRound className="h-5 w-5 text-primary" />
-              Reveal Hidden Content
+              Reveal Content
             </DialogTitle>
             <DialogDescription>
-              Enter the password you set before processing to unmask this information.
+              Enter the password you set before processing.
             </DialogDescription>
           </DialogHeader>
           <div className="py-4">
@@ -482,7 +475,7 @@ export default function RedactionWorkflow() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsRevealModalOpen(false)}>Cancel</Button>
-            <Button onClick={verifyPasswordAndReveal}>Reveal Content</Button>
+            <Button onClick={verifyPasswordAndReveal}>Reveal</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
