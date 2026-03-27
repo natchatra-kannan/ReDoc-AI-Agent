@@ -14,7 +14,28 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Progress } from "@/components/ui/progress";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { UploadCloud, FileText, Download, AlertCircle, Loader2, Sparkles, Quote, ClipboardList, BookLock, RefreshCcw, Lock } from "lucide-react";
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogDescription, 
+  DialogHeader, 
+  DialogTitle, 
+  DialogFooter 
+} from "@/components/ui/dialog";
+import { 
+  UploadCloud, 
+  FileText, 
+  Download, 
+  AlertCircle, 
+  Loader2, 
+  Sparkles, 
+  Quote, 
+  ClipboardList, 
+  BookLock, 
+  RefreshCcw, 
+  Lock, 
+  KeyRound
+} from "lucide-react";
 import Image from "next/image";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
 import { Textarea } from "./ui/textarea";
@@ -41,6 +62,11 @@ export default function RedactionWorkflow() {
   const [summary, setSummary] = useState<string | null>(null);
   const [anonymizationReport, setAnonymizationReport] = useState<AnonymizationReport | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // Modal state for revealing
+  const [isRevealModalOpen, setIsRevealModalOpen] = useState(false);
+  const [pendingRevealId, setPendingRevealId] = useState<string | null>(null);
+  const [passwordInput, setPasswordInput] = useState("");
 
   const onDrop = useCallback((acceptedFiles: File[]) => {
     if (acceptedFiles.length > 0) {
@@ -155,9 +181,10 @@ export default function RedactionWorkflow() {
     setGenerateAnonymizationReport(false);
     setCustomRedactionRules("");
     setRevealPassword("");
+    setPasswordInput("");
   }
 
-  const handleReveal = (id: string) => {
+  const handleRevealClick = (id: string) => {
     if (!revealPassword) {
       toast({
         variant: "destructive",
@@ -166,19 +193,28 @@ export default function RedactionWorkflow() {
       });
       return;
     }
+    setPendingRevealId(id);
+    setPasswordInput("");
+    setIsRevealModalOpen(true);
+  };
 
-    const input = prompt("Enter password to reveal hidden information:");
-    if (input === revealPassword) {
-      setRevealedIds(prev => {
-        const next = new Set(prev);
-        next.add(id);
-        return next;
-      });
-      toast({
-        title: "Information Revealed",
-        description: "The original text is now visible.",
-      });
-    } else if (input !== null) {
+  const verifyPasswordAndReveal = () => {
+    if (passwordInput === revealPassword) {
+      if (pendingRevealId) {
+        setRevealedIds(prev => {
+          const next = new Set(prev);
+          next.add(pendingRevealId);
+          return next;
+        });
+        toast({
+          title: "Information Revealed",
+          description: "The original text is now visible.",
+        });
+      }
+      setIsRevealModalOpen(false);
+      setPasswordInput("");
+      setPendingRevealId(null);
+    } else {
       toast({
         variant: "destructive",
         title: "Access Denied",
@@ -197,18 +233,18 @@ export default function RedactionWorkflow() {
       const match = part.match(/\[\[REDACTED_(\d+)\]\]/);
       if (match) {
         const placeholderId = part; // e.g. [[REDACTED_0]]
-        const originalText = mappings[placeholderId];
+        const originalText = mappings[placeholderId] || "[MISSING DATA]";
         const isRevealed = revealedIds.has(placeholderId);
 
         return (
           <span
             key={index}
-            onClick={() => !isRevealed && handleReveal(placeholderId)}
+            onClick={() => !isRevealed && handleRevealClick(placeholderId)}
             className={cn(
-              "cursor-pointer transition-all duration-300",
+              "cursor-pointer transition-all duration-300 mx-1",
               isRevealed 
-                ? "bg-green-100 dark:bg-green-900/30 px-1 rounded border border-green-200" 
-                : "redacted-pii hover:opacity-80"
+                ? "bg-green-100 dark:bg-green-900/30 px-1.5 py-0.5 rounded border border-green-200 text-foreground" 
+                : "redacted-pii hover:opacity-80 px-2 min-w-[40px] inline-block align-middle"
             )}
             title={isRevealed ? "Original Text" : "Click to reveal (Password required)"}
           >
@@ -283,7 +319,7 @@ export default function RedactionWorkflow() {
                     <Input 
                       id="reveal-password"
                       type="password"
-                      placeholder="Enter password to enable later reveal..."
+                      placeholder="Set password for later unmasking..."
                       value={revealPassword}
                       onChange={(e) => setRevealPassword(e.target.value)}
                     />
@@ -380,7 +416,7 @@ export default function RedactionWorkflow() {
                             </Table>
                         </div>
                     )}
-                    <div className="p-4 border rounded-lg bg-card min-h-[300px] overflow-auto max-h-[70vh] whitespace-pre-wrap font-mono text-sm leading-relaxed">
+                    <div className="p-4 border rounded-lg bg-card min-h-[300px] overflow-auto max-h-[70vh] whitespace-pre-wrap font-mono text-sm leading-relaxed select-text">
                         {renderRedactedContent()}
                     </div>
                     <div className="flex gap-2 pt-2">
@@ -416,6 +452,35 @@ export default function RedactionWorkflow() {
             </div>
         )}
       </CardContent>
+
+      {/* Reveal Password Dialog */}
+      <Dialog open={isRevealModalOpen} onOpenChange={setIsRevealModalOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <KeyRound className="h-5 w-5 text-primary" />
+              Reveal Hidden Content
+            </DialogTitle>
+            <DialogDescription>
+              Enter the password you set before processing to unmask this information.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4">
+            <Input
+              type="password"
+              placeholder="Password..."
+              value={passwordInput}
+              onChange={(e) => setPasswordInput(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && verifyPasswordAndReveal()}
+              autoFocus
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsRevealModalOpen(false)}>Cancel</Button>
+            <Button onClick={verifyPasswordAndReveal}>Reveal Content</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }
