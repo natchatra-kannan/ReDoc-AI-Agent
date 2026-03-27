@@ -2,7 +2,7 @@
 
 /**
  * @fileOverview Implements a fallback mechanism for LLM-based redaction, retrying with
- * different models (GPT-3.5, LLaMA, Gemma 2) if the primary LLM fails.
+ * different models if the primary LLM fails.
  *
  * - redactWithFallback - A function that handles the redaction process with fallback.
  * - RedactWithFallbackInput - The input type for the redactWithFallback function.
@@ -41,10 +41,12 @@ const redactPrompt = ai.definePrompt({
 Your task is to identify and redact PII from the document provided.
 First, extract all the text from the document.
 Then, replace any identified PII (Names, addresses, phone numbers, signatures, IDs) with the string '[REDACTED]'.
+
 {{#if customRedactionRules}}
-You must also redact any strings that match the following custom rules (one per line):
-{{customRedactionRules}}
+CRITICAL: You must also redact any strings that match the following custom rules provided by the user (one per line):
+{{{customRedactionRules}}}
 {{/if}}
+
 Finally, return the full extracted text with the redactions applied.
 
 Document:

@@ -14,7 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Progress } from "@/components/ui/progress";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { UploadCloud, FileText, Download, AlertCircle, Loader2, Sparkles, Quote, ClipboardList, BookLock } from "lucide-react";
+import { UploadCloud, FileText, Download, AlertCircle, Loader2, Sparkles, Quote, ClipboardList, BookLock, RefreshCcw } from "lucide-react";
 import Image from "next/image";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
 import { Textarea } from "./ui/textarea";
@@ -22,7 +22,6 @@ import { Textarea } from "./ui/textarea";
 type Status = "idle" | "preview" | "redacting" | "success" | "error";
 type LLMOption = "GPT-3.5" | "LLaMA" | "Gemma 2";
 type AnonymizationReport = { category: string; count: number }[];
-
 
 export default function RedactionWorkflow() {
   const { user } = useAuth();
@@ -84,18 +83,11 @@ export default function RedactionWorkflow() {
     formData.append("llm", llm);
     if (user) {
       formData.append("userId", user.uid);
-    }
-    if (generateSummary) {
-      formData.append("generateSummary", "true");
-    }
-    if (generateAnonymizationReport) {
-      formData.append("generateAnonymizationReport", "true");
-    }
-    if (customRedactionRules) {
-        formData.append("customRedactionRules", customRedactionRules);
+      if (generateSummary) formData.append("generateSummary", "true");
+      if (generateAnonymizationReport) formData.append("generateAnonymizationReport", "true");
+      if (customRedactionRules) formData.append("customRedactionRules", customRedactionRules);
     }
     
-    // Simulate progress
     const interval = setInterval(() => {
         setProgress(p => (p < 90 ? p + 5 : p));
     }, 500);
@@ -170,46 +162,54 @@ export default function RedactionWorkflow() {
             <UploadCloud className="h-12 w-12 text-muted-foreground" />
             <p className="mt-4 font-semibold text-lg">Drag & drop a file here, or click to select</p>
             <p className="text-muted-foreground mt-1 text-sm">Supports PDF, images, and text files</p>
-            {isDragActive ? <p className="mt-2 text-primary text-sm font-bold">Drop the file to upload</p> : null}
           </div>
         )}
 
         {(status === "preview" || status === "success") && file && (
           <div className="grid md:grid-cols-2 gap-8 items-start">
             <div>
-              <h3 className="text-lg font-semibold mb-2">Original Document</h3>
+              <div className="flex items-center justify-between mb-2">
+                <h3 className="text-lg font-semibold">Original Document</h3>
+                {status === "success" && (
+                   <Button variant="ghost" size="sm" onClick={resetWorkflow}>
+                     <RefreshCcw className="h-4 w-4 mr-2" /> Start Over
+                   </Button>
+                )}
+              </div>
               <div className="p-4 border rounded-lg bg-muted/20 min-h-[300px] flex items-center justify-center">
                 {filePreview}
               </div>
             </div>
             <div>
-              <h3 className="text-lg font-semibold mb-2">{status === 'success' ? 'Processed Document' : 'Redaction Options'}</h3>
+              <h3 className="text-lg font-semibold mb-2">{status === 'success' ? 'Processed Results' : 'Redaction Settings'}</h3>
               {status === "preview" && (
                 <div className="space-y-6">
-                  <p className="text-muted-foreground">Select an AI model to perform the redaction.</p>
-                  <RadioGroup value={llm} onValueChange={(value: LLMOption) => setLlm(value)}>
-                    <div className="flex items-center space-x-2">
-                      <RadioGroupItem value="GPT-3.5" id="llm-gpt" />
-                      <Label htmlFor="llm-gpt">GPT-3.5 (Fast & Reliable)</Label>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <RadioGroupItem value="LLaMA" id="llm-llama" />
-                      <Label htmlFor="llm-llama">LLaMA (Balanced)</Label>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <RadioGroupItem value="Gemma 2" id="llm-gemma" />
-                      <Label htmlFor="llm-gemma">Gemma 2 (Academic & Multilingual)</Label>
-                    </div>
-                  </RadioGroup>
+                  <div className="space-y-3">
+                    <Label className="text-sm font-bold">Select AI Model</Label>
+                    <RadioGroup value={llm} onValueChange={(value: LLMOption) => setLlm(value)}>
+                      <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="GPT-3.5" id="llm-gpt" />
+                        <Label htmlFor="llm-gpt">GPT-3.5 (Fast & Efficient)</Label>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="LLaMA" id="llm-llama" />
+                        <Label htmlFor="llm-llama">LLaMA (Advanced Reasoning)</Label>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="Gemma 2" id="llm-gemma" />
+                        <Label htmlFor="llm-gemma">Gemma 2 (Secure & Precise)</Label>
+                      </div>
+                    </RadioGroup>
+                  </div>
                   
-                  {user && (
+                  {user ? (
                     <div className="space-y-4">
                         <div className="flex items-center justify-between rounded-lg border p-3">
                             <div className="flex items-center space-x-3">
                                <Sparkles className="h-5 w-5 text-primary" />
                                <div>
-                                    <Label htmlFor="summary-switch" className="font-semibold">Generate AI Summary</Label>
-                                    <p className="text-xs text-muted-foreground">Get a one-line summary of the document.</p>
+                                    <Label htmlFor="summary-switch" className="font-semibold">AI Content Summary</Label>
+                                    <p className="text-xs text-muted-foreground italic">Summarizes document context.</p>
                                </div>
                             </div>
                             <Switch id="summary-switch" checked={generateSummary} onCheckedChange={setGenerateSummary} />
@@ -219,7 +219,7 @@ export default function RedactionWorkflow() {
                                <ClipboardList className="h-5 w-5 text-primary" />
                                <div>
                                     <Label htmlFor="report-switch" className="font-semibold">Anonymization Report</Label>
-                                    <p className="text-xs text-muted-foreground">Get a report of redacted PII.</p>
+                                    <p className="text-xs text-muted-foreground italic">Logs what was redacted.</p>
                                </div>
                             </div>
                             <Switch id="report-switch" checked={generateAnonymizationReport} onCheckedChange={setGenerateAnonymizationReport} />
@@ -229,67 +229,74 @@ export default function RedactionWorkflow() {
                                <BookLock className="h-5 w-5 text-primary" />
                                <div>
                                     <Label htmlFor="custom-rules" className="font-semibold">Custom Redaction Rules</Label>
-                                    <p className="text-xs text-muted-foreground">Add your own keywords or patterns to redact (one per line).</p>
+                                    <p className="text-xs text-muted-foreground italic">List keywords to redact (one per line).</p>
                                </div>
                             </div>
                             <Textarea 
                                 id="custom-rules"
-                                placeholder="e.g. Project Bluefire"
+                                placeholder="e.g. Project SecretName"
                                 value={customRedactionRules}
                                 onChange={(e) => setCustomRedactionRules(e.target.value)}
+                                className="mt-2"
                             />
                         </div>
                     </div>
+                  ) : (
+                    <Alert className="bg-primary/5">
+                      <Sparkles className="h-4 w-4" />
+                      <AlertTitle>Unlock Premium Features</AlertTitle>
+                      <AlertDescription>Log in to use AI Summaries, Reports, and Custom Rules.</AlertDescription>
+                    </Alert>
                   )}
 
                   <div className="flex gap-2">
-                    <Button onClick={handleRedact} className="w-full">Redact Document</Button>
-                    <Button onClick={resetWorkflow} variant="outline" className="w-full">Cancel</Button>
+                    <Button onClick={handleRedact} className="w-full h-12 text-lg">Process Now</Button>
+                    <Button onClick={resetWorkflow} variant="outline" className="h-12">Cancel</Button>
                   </div>
                 </div>
               )}
                {status === "success" && redactedContent && (
-                 <div className="space-y-4">
+                 <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
                     {summary && (
-                      <div className="p-4 border-l-4 border-primary bg-primary/10 rounded-r-lg">
+                      <div className="p-4 border-l-4 border-primary bg-primary/5 rounded-r-lg">
                         <div className="flex items-start">
                           <Quote className="h-5 w-5 mr-3 text-primary flex-shrink-0" />
                           <div>
-                            <h4 className="font-semibold text-primary">AI Summary</h4>
-                            <p className="text-sm italic text-foreground">{summary}</p>
+                            <h4 className="font-bold text-sm uppercase tracking-wider text-primary">Document Summary</h4>
+                            <p className="text-sm italic">{summary}</p>
                           </div>
                         </div>
                       </div>
                     )}
                     {anonymizationReport && anonymizationReport.length > 0 && (
-                        <div className="space-y-2">
-                            <h4 className="font-semibold text-primary flex items-center">
-                                <ClipboardList className="h-5 w-5 mr-2" />
-                                Anonymization Report
+                        <div className="space-y-2 border rounded-lg p-3">
+                            <h4 className="font-bold text-sm uppercase tracking-wider text-primary flex items-center">
+                                <ClipboardList className="h-4 w-4 mr-2" />
+                                PII Detection Report
                             </h4>
                             <Table>
                                 <TableHeader>
                                     <TableRow>
-                                        <TableHead>PII Category</TableHead>
-                                        <TableHead className="text-right">Count</TableHead>
+                                        <TableHead className="h-8 py-0">Category</TableHead>
+                                        <TableHead className="h-8 py-0 text-right">Instances</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
                                     {anonymizationReport.map(item => (
-                                        <TableRow key={item.category}>
-                                            <TableCell>{item.category}</TableCell>
-                                            <TableCell className="text-right">{item.count}</TableCell>
+                                        <TableRow key={item.category} className="h-8">
+                                            <TableCell className="py-1">{item.category}</TableCell>
+                                            <TableCell className="py-1 text-right">{item.count}</TableCell>
                                         </TableRow>
                                     ))}
                                 </TableBody>
                             </Table>
                         </div>
                     )}
-                    <div className="p-4 border rounded-lg bg-muted/20 min-h-[300px] overflow-auto max-h-[70vh] whitespace-pre-wrap">
+                    <div className="p-4 border rounded-lg bg-card min-h-[300px] overflow-auto max-h-[70vh] whitespace-pre-wrap font-mono text-sm leading-relaxed">
                         <div dangerouslySetInnerHTML={{ __html: redactedContent.replace(/\[REDACTED\]/g, '<span class="redacted-pii">[REDACTED]</span>') }} />
                     </div>
-                    <div className="flex gap-2">
-                      <Button onClick={handleDownload} className="w-full"><Download className="mr-2 h-4 w-4" /> Download</Button>
+                    <div className="flex gap-2 pt-2">
+                      <Button onClick={handleDownload} className="w-full"><Download className="mr-2 h-4 w-4" /> Download Result</Button>
                       <Button onClick={resetWorkflow} variant="outline" className="w-full">Process Another</Button>
                     </div>
                 </div>
@@ -299,23 +306,25 @@ export default function RedactionWorkflow() {
         )}
 
         {status === "redacting" && (
-          <div className="flex flex-col items-center justify-center p-12 text-center">
-            <Loader2 className="h-12 w-12 text-primary animate-spin" />
-            <p className="mt-4 font-semibold text-lg">Processing document...</p>
-            <p className="text-muted-foreground mt-1 text-sm">Please wait, this may take a moment.</p>
-            <Progress value={progress} className="w-full max-w-sm mt-6" />
+          <div className="flex flex-col items-center justify-center p-12 text-center space-y-6">
+            <Loader2 className="h-16 w-16 text-primary animate-spin" />
+            <div>
+                <p className="font-bold text-xl">Protecting your data...</p>
+                <p className="text-muted-foreground text-sm">Our AI is scanning for sensitive information.</p>
+            </div>
+            <Progress value={progress} className="w-full max-w-sm" />
           </div>
         )}
 
         {status === "error" && (
             <div className="flex flex-col items-center justify-center p-12 text-center">
                 <AlertCircle className="h-12 w-12 text-destructive" />
-                <p className="mt-4 font-semibold text-lg">Processing Failed</p>
+                <p className="mt-4 font-semibold text-lg">Processing Error</p>
                 <Alert variant="destructive" className="mt-4 max-w-md text-left">
-                    <AlertTitle>Error Details</AlertTitle>
+                    <AlertTitle>Something went wrong</AlertTitle>
                     <AlertDescription>{error}</AlertDescription>
                 </Alert>
-                <Button onClick={resetWorkflow} className="mt-6">Try Again</Button>
+                <Button onClick={resetWorkflow} className="mt-6" variant="outline">Back to Upload</Button>
             </div>
         )}
       </CardContent>

@@ -37,8 +37,6 @@ export async function redactDocument(formData: FormData): Promise<RedactActionRe
     const buffer = await file.arrayBuffer();
     const dataURI = `data:${file.type};base64,${Buffer.from(buffer).toString("base64")}`;
 
-    // Since auth is faked, we don't need to save to Firestore/Storage.
-    // We can add this back later if real auth is restored.
     const docRefId = userId ? `fake-doc-${Date.now()}` : undefined;
 
     const promises = [
