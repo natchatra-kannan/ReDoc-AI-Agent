@@ -45,7 +45,8 @@ Your task is to analyze the document and perform three actions:
 STRICT RULES:
 - Do NOT use unique indices like [REDACTED_1]. Use only [REDACTED].
 - Ensure the redactedContent is the FULL text extracted from the document.
-- If no PII is found, return the original text as redactedContent.`,
+- If no PII is found, return the original text as redactedContent.
+- Maintain the original document's structure and layout as much as possible in the text output.`,
   prompt: `
 {{#if customRedactionRules}}
 CUSTOM RULES:
@@ -69,7 +70,7 @@ const unifiedRedactionFlow = ai.defineFlow(
   async input => {
     const {output} = await unifiedPrompt(input);
     if (!output) {
-      throw new Error('Failed to process document with AI.');
+      throw new Error('The AI model failed to generate a response. Please check your API key and quota.');
     }
     return output;
   }
