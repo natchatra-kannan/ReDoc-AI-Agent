@@ -1,12 +1,10 @@
 "use server";
 
 import { processUnifiedRedaction } from "@/ai/flows/unified-redaction-flow";
-import { z } from "zod";
 
 type RedactActionResult = {
   success: boolean;
   redactedContent?: string;
-  mappings?: Record<string, string>;
   summary?: string;
   anonymizationReport?: { category: string; count: number }[];
   error?: string;
@@ -15,7 +13,6 @@ type RedactActionResult = {
 
 export async function redactDocument(formData: FormData): Promise<RedactActionResult> {
   const file = formData.get("file") as File;
-  const llm = formData.get("llm") as string;
   const userId = formData.get("userId") as string | null;
   const generateSummary = formData.get("generateSummary") === "true";
   const generateReport = formData.get("generateAnonymizationReport") === "true";
@@ -41,7 +38,6 @@ export async function redactDocument(formData: FormData): Promise<RedactActionRe
     return {
       success: true,
       redactedContent: result.redactedContent,
-      mappings: result.mappings,
       summary: result.summary,
       anonymizationReport: result.report,
       documentId: docRefId,

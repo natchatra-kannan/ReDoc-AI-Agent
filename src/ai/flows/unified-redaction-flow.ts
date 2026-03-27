@@ -18,8 +18,7 @@ const UnifiedRedactionInputSchema = z.object({
 export type UnifiedRedactionInput = z.infer<typeof UnifiedRedactionInputSchema>;
 
 const UnifiedRedactionOutputSchema = z.object({
-  redactedContent: z.string().describe('The document with placeholders like [[REDACTED_0]].'),
-  mappings: z.record(z.string()).describe('Map of numeric indices to original text.'),
+  redactedContent: z.string().describe('The document with [REDACTED] tokens.'),
   summary: z.string().optional().describe('Concise one-line summary.'),
   report: z.array(z.object({
     category: z.string(),
@@ -38,14 +37,14 @@ const unifiedPrompt = ai.definePrompt({
   output: {schema: UnifiedRedactionOutputSchema},
   system: `You are a high-security Privacy Compliance Officer.
 Your task is to analyze the document and perform three actions:
-1. REDACTION: Identify ALL PII. Replace with [[REDACTED_N]] where N is a unique numeric index.
-2. MAPPINGS: Create a map where keys are the numeric index (e.g. "0") and values are the original text.
-3. SUMMARY: If requested, provide a one-line summary.
-4. REPORT: If requested, count occurrences of PII by category (Name, ID, Phone, etc).
+1. REDACTION: Identify ALL PII (Names, IDs, Phone, Addresses, Emails, Signatures). 
+2. REPLACEMENT: Replace EVERY instance of PII with the literal string [REDACTED].
+3. SUMMARY: If generateSummary is true, provide a one-line summary of the content.
+4. REPORT: If generateReport is true, count total occurrences of PII by category.
 
 STRICT RULES:
-- If the same PII appears multiple times, use the same index.
-- Ensure the redactedContent is the FULL text of the document.`,
+- Do NOT use unique indices like [REDACTED_1]. Use only [REDACTED].
+- Ensure the redactedContent is the FULL text extracted from the document.`,
   prompt: `
 {{#if customRedactionRules}}
 CUSTOM RULES:

@@ -151,11 +151,10 @@ export default function RedactionWorkflow() {
   const renderRedactedContent = () => {
     if (!redactedContent) return null;
 
-    // Split by the standard [REDACTED] or AI-specific placeholders
-    const parts = redactedContent.split(/(\[\[REDACTED_\d+\]\]|\[REDACTED\])/);
+    const parts = redactedContent.split(/(\[REDACTED\])/);
 
     return parts.map((part, index) => {
-      if (part.startsWith("[") && part.endsWith("]")) {
+      if (part === "[REDACTED]") {
         return (
           <span key={index} className="redacted-pii">
             [REDACTED]
