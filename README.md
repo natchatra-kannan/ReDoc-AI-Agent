@@ -13,7 +13,7 @@ ReDoc is a high-security document processing tool that uses advanced AI to ident
 
 ### AI (GenAI)
 - **Framework**: [Genkit](https://github.com/firebase/genkit)
-- **Model**: Google Gemini 1.5 Flash
+- **Model**: Google Gemini 2.5 Flash (Latest)
 - **Features**: 
   - Automated PII Redaction
   - AI-Powered Content Summarization (Premium)
@@ -61,7 +61,7 @@ git init
 
 git remote add origin <YOUR_GITHUB_REPO_URL>
 git add .
-git commit -m "Checkpoint: Full implementation with documentation"
+git commit -m "Checkpoint: Full implementation with Gemini 2.5 Flash"
 git branch -M main
 git push -u origin main
 ```
