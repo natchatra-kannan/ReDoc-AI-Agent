@@ -25,47 +25,43 @@ ReDoc is a high-security document processing tool that uses advanced AI to ident
 - **Hosting**: Firebase App Hosting
 - **Authentication**: Simulated (Fake) Auth Provider for testing.
 
-## 🧠 Documentation
+## 🛠️ GitHub: Step-by-Step Push Guide
 
-For deep dives into the architecture, security, and vision of the project:
-- **[Technical Architecture Document](./TECHNICAL_ARCHITECTURE.md)** - For expert review and implementation details.
-- **[Technical Whitepaper](./WHITEPAPER.md)** - For high-level system overview and theoretical basis.
+Follow these exact steps to host your code on GitHub:
 
-## ✨ Features
-- **Public Redaction**: Anyone can upload a document and redact standard PII.
-- **Secure Dashboard**: Users can track their redaction history.
-- **Premium Tools**: Authenticated users unlock AI summaries, detailed reports, and custom rules.
-- **Privacy First**: All processing is handled via secure Genkit flows.
+### 1. Create the Repo on GitHub.com
+1. Go to [GitHub.com](https://github.com/) and login.
+2. Click the **"+"** icon in the top right -> **New repository**.
+3. Name it `redoc-privacy`.
+4. **DO NOT** check any boxes (No README, No .gitignore, No License).
+5. Click **Create repository**.
+6. Copy the **HTTPS URL** provided (e.g., `https://github.com/user/redoc-privacy.git`).
 
-## 🛠️ GitHub Checkpoint & Pushing
-
-### 1. Open the Terminal
-To run the commands below, you need to open the terminal in your editor:
-*   **Location**: Look at the bottom of the screen for the **"Terminal"** tab.
-*   **Shortcut**: Press **`Ctrl + \``** (Backtick).
-*   **Menu**: Go to **Menu > View > Terminal**.
-
-### 2. Create a Repository
-1. Go to [GitHub](https://github.com/) and create a new repository (do not initialize with README).
-2. Copy the HTTPS URL of your new repo.
-
-### 3. Connect and Push
-Run these commands in the terminal you just opened. 
-
-**Note**: If the terminal says "remote origin already exists", run `git remote remove origin` before adding your new URL.
+### 2. Push from this Terminal
+1. Open the **Terminal** in this editor (Bottom tab or `Ctrl + \``).
+2. Run these commands:
 
 ```bash
+# Initialize git
 git init
-# Run this ONLY if you get an "already exists" error:
-# git remote remove origin 
 
-git remote add origin <YOUR_GITHUB_REPO_URL>
+# Add all files
 git add .
-git commit -m "Checkpoint: Full implementation with Gemini 2.5 Flash"
+
+# Create initial commit
+git commit -m "Initial commit: ReDoc with Gemini 2.5 Flash"
+
+# Set branch to main
 git branch -M main
+
+# Link to your GitHub (Replace URL with yours)
+git remote add origin <YOUR_COPIED_GITHUB_URL>
+
+# Push the code
 git push -u origin main
 ```
-*Note: Use your GitHub Personal Access Token (PAT) as the password when prompted.*
+
+*Note: If prompted for a password, use your GitHub **Personal Access Token (PAT)**.*
 
 ## ⚙️ Local Development
 1. Clone the repository.
